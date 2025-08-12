@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 	"github.com/joho/godotenv"
 	"github.com/spf13/viper"
 )
@@ -40,7 +41,7 @@ func LoadConfig() *Config {
 	}
 
 	viper.AutomaticEnv()
-	viper.SetEnvKeyReplacer(nil)
+	viper.SetEnvKeyReplacer(strings.NewReplacer(".", "_", "-", "_"))
 
 	// Default ports for each service
 	viper.SetDefault("PORT", "8080")
@@ -60,8 +61,9 @@ func LoadConfig() *Config {
 	viper.SetDefault("ENVIRONMENT", "development")
 	viper.SetDefault("JWT_SECRET", "jwtsecret")
 
+	// Try to read config file, but don't fail if it doesn't exist
 	if err := viper.ReadInConfig(); err != nil {
-		log.Fatal("Error reading config file", err)
+		log.Printf("No config file found, using environment variables and .env file: %v", err)
 	}
 
 	cfg := &Config{
@@ -111,9 +113,10 @@ func LoadConfig() *Config {
 		log.Fatal("DB_URL is not set")
 	}
 
-	if cfg.RedisURL == "" {
-		log.Fatal("REDIS_URL is not set")
-	}
+	// Redis is optional for now
+	// if cfg.RedisURL == "" {
+	//	log.Fatal("REDIS_URL is not set")
+	// }
 	
 	return cfg
 }
