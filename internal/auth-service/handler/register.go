@@ -10,7 +10,7 @@ import (
 type RegisterInput struct {
 	Email    string `json:"email" binding:"required,email"`
 	Password string `json:"password" binding:"required,min=8"`
-	Username string `json:"username" binding:"required,username"`
+	Username string `json:"username" binding:"required,min=3"`
 }
 
 func RegisterHandle(authSvc *service.AuthService) gin.HandlerFunc {

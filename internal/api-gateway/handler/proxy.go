@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/dev-mayanktiwari/url-shortner/pkg/config"
 	"github.com/gin-gonic/gin"
@@ -10,7 +12,13 @@ import (
 
 func ProxyToAuth(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		targetURL := cfg.AuthServiceURL + c.Request.URL.Path
+		// Strip /auth prefix from path
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, "/auth") {
+			path = strings.TrimPrefix(path, "/auth")
+		}
+		targetURL := cfg.AuthServiceURL + path
+		
 		req, err := http.NewRequest(c.Request.Method, targetURL, c.Request.Body)
 		if err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create request"})
@@ -35,7 +43,13 @@ func ProxyToAuth(cfg *config.Config) gin.HandlerFunc {
 
 func ProxyToShortner(cfg *config.Config) gin.HandlerFunc {
 	return func(c *gin.Context) {
-		targetURL := cfg.ShortnerServiceURL + c.Request.URL.Path
+		// Strip /api prefix from path
+		path := c.Request.URL.Path
+		if strings.HasPrefix(path, "/api") {
+			path = strings.TrimPrefix(path, "/api")
+		}
+		targetURL := cfg.ShortnerServiceURL + path
+		
 		req, err := http.NewRequest(c.Request.Method, targetURL, c.Request.Body)
 
 		if err != nil {
@@ -44,6 +58,12 @@ func ProxyToShortner(cfg *config.Config) gin.HandlerFunc {
 		}
 
 		req.Header = c.Request.Header.Clone()
+		
+		// Forward user ID from middleware context to header
+		if userID, exists := c.Get("user_id"); exists {
+			req.Header.Set("X-User-Id", strings.Trim(strings.Replace(fmt.Sprintf("%v", userID), " ", "", -1), "\""))
+		}
+		
 		client := &http.Client{}
 		resp, err := client.Do(req)
 
