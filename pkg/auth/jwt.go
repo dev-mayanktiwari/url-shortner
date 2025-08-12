@@ -25,7 +25,7 @@ func GenerateJWT(userID int64, email string) (string, error) {
 		"iat":   time.Now().Unix(),
 	}
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(JWTSecret)
+	return token.SignedString([]byte(JWTSecret))
 }
 
 func ParseJWT(tokenStr string) (*jwt.Token, error) {
@@ -33,6 +33,6 @@ func ParseJWT(tokenStr string) (*jwt.Token, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
 			return nil, jwt.ErrInvalidKeyType
 		}
-		return JWTSecret, nil
+		return []byte(JWTSecret), nil
 	})
 }
